@@ -1,5 +1,7 @@
-import { MapPinIcon, ShoppingBasketIcon, StoreIcon } from "lucide-react"
+import Link from "next/link"
+import { GlobeIcon, MapPinIcon, StoreIcon } from "lucide-react"
 
+import { ImagenProducto } from "@/components/imagen-producto"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type { ProductoCercano } from "@/lib/catalogo"
@@ -12,23 +14,23 @@ import {
   precioPorUnidad,
 } from "@/lib/formato"
 
-export function TarjetaProducto({ producto }: { producto: ProductoCercano }) {
+export function TarjetaProducto({ producto, href }: { producto: ProductoCercano; href: string }) {
   const contenido = formatearContenido(producto.contenido, producto.unidad)
   const porUnidad = precioPorUnidad(producto.precio_min, producto.contenido, producto.unidad)
   const hayRango = producto.precio_max > producto.precio_min
 
   return (
-    <Card>
+    // Toda la tarjeta es clickeable: el enlace del título se estira sobre ella (after:inset-0)
+    <Card className="relative transition-shadow focus-within:ring-3 focus-within:ring-ring/50 hover:shadow-md">
       <CardHeader>
         <div className="flex items-start gap-3">
-          <div
-            aria-hidden="true"
-            className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
-          >
-            <ShoppingBasketIcon />
-          </div>
+          <ImagenProducto url={producto.imagen_url} nombre="" tamano={56} />
           <div className="flex min-w-0 flex-col gap-1">
-            <CardTitle className="line-clamp-2">{producto.nombre}</CardTitle>
+            <CardTitle className="line-clamp-2">
+              <Link href={href} className="outline-none after:absolute after:inset-0 after:rounded-xl">
+                {producto.nombre}
+              </Link>
+            </CardTitle>
             <CardDescription className="truncate">
               {[producto.marca, contenido].filter(Boolean).join(" · ")}
             </CardDescription>
@@ -51,13 +53,23 @@ export function TarjetaProducto({ producto }: { producto: ProductoCercano }) {
         </div>
 
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          <li className="flex items-center gap-1">
-            <StoreIcon aria-hidden="true" className="size-4" />
-            {producto.cantidad_locales === 1 ? "1 local" : `${producto.cantidad_locales} locales`}
-          </li>
-          <li className="flex items-center gap-1">
-            <MapPinIcon aria-hidden="true" className="size-4" />a {formatearDistancia(producto.distancia_min_m)}
-          </li>
+          {producto.cantidad_locales > 0 && (
+            <li className="flex items-center gap-1">
+              <StoreIcon aria-hidden="true" className="size-4" />
+              {producto.cantidad_locales === 1 ? "1 local" : `${producto.cantidad_locales} locales`}
+            </li>
+          )}
+          {producto.distancia_min_m != null && (
+            <li className="flex items-center gap-1">
+              <MapPinIcon aria-hidden="true" className="size-4" />a {formatearDistancia(producto.distancia_min_m)}
+            </li>
+          )}
+          {producto.cantidad_web > 0 && (
+            <li className="flex items-center gap-1">
+              <GlobeIcon aria-hidden="true" className="size-4" />
+              {producto.cantidad_web === 1 ? "1 tienda web" : `${producto.cantidad_web} tiendas web`}
+            </li>
+          )}
         </ul>
 
         {producto.sellos.length > 0 && (

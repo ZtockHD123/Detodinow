@@ -9,13 +9,33 @@ PWA (Next.js 16 App Router + Tailwind 4 + shadcn/ui con Base UI) para comparar p
 - `npm run dev` — servidor de desarrollo
 - `npm run build` / `npm run typecheck` / `npm run lint`
 - `node scripts/generar-iconos.mjs` — regenera los PNG de la PWA desde `app/icon.svg`
-- `npx supabase start` / `npx supabase db reset` — base local (requiere Docker); aplica migraciones y `supabase/seed.sql`
+- `npx supabase db push --remote` — aplica migraciones nuevas al proyecto en la nube
+- `npm run recolectar -- --prueba --max-categorias 2 --max-nuevos 3` — prueba el recolector de precios web sin escribir en la base
+- `npm run imagenes -- --prueba --max 5` — prueba la búsqueda de fotos en Open Food Facts sin escribir en la base
+- `.github/workflows/recolectar-precios.yml` — ejecuta ambos a diario (06:15 Chile) o a mano desde GitHub → Actions; usa los secretos `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` y `BOT_CONTACTO`
 
 ## Reglas del proyecto
 
 - Filtros y búsqueda viven en la URL (`?q=&lat=&lng=&radio=`), no en estado de React.
-- Sin variables de Supabase, `lib/catalogo.ts` usa `lib/datos-demo.ts` (mismos datos ficticios que `supabase/seed.sql`). Mantenerlos sincronizados.
+- Supabase en la nube (ref `maxjkzqgxbggargmtipe`); sin Docker en esta máquina. Migraciones nuevas: `npx supabase migration new <nombre>`, probar con `npx supabase db push --remote --dry-run`; el push real lo ejecuta el usuario (`npx supabase db push --remote`).
+- Datos de prueba ficticios en `supabase/seed.sql`.
 - Seguridad de datos: toda tabla nueva lleva RLS + `GRANT` explícitos en la misma migración (Supabase ya no expone tablas nuevas automáticamente). Escritura solo vía service_role desde el servidor; nunca `NEXT_PUBLIC_` para claves secretas.
 - Funciones SQL: `security invoker` y `set search_path = ''`; funciones internas en el esquema `private`.
 - El service worker (`public/sw.js`) no cachea datos de precios; solo estáticos, imágenes y la página `/offline`. Subir `VERSION` al cambiarlo.
 - Comparar productos por precio por kilo/litro (`lib/formato.ts`).
+
+## Recolector de precios web (`scripts/recolector/`)
+
+Postura legal acordada con el usuario: mantenerse dentro de la ley chilena y de estándares mínimos.
+- Solo cadenas que cumplen los 4 criterios de `scripts/recolector/cadenas.mjs` (robots.txt, términos revisados, sin bloqueos, datos schema.org). Hoy: Jumbo y Santa Isabel.
+- NUNCA saltarse bloqueos (403/429, anti-bots, captchas, cambiar User-Agent para parecer navegador): Ley 21.459 de delitos informáticos.
+- Solo datos de hecho (precio, EAN, nombre, marca, disponibilidad). No copiar fotos, descripciones ni opiniones de las cadenas.
+- Pausa mínima de 5 s, una cadena a la vez, User-Agent honesto con contacto (`BOT_CONTACTO`).
+- Los precios web se muestran como "referenciales", con fecha y enlace a la ficha de origen.
+
+## Fotos de productos (`scripts/imagenes-off.mjs`)
+
+- Solo de Open Food Facts por código de barras (licencia CC BY-SA 3.0); nunca fotos de las cadenas.
+- Toda foto de OFF lleva atribución: `imagen_fuente` + `imagen_fuente_url` en `productos`, mostrada bajo la foto en la ficha, más el crédito del pie.
+- Máximo 15 consultas/min según OFF: el script hace una cada 5 s y se detiene ante 429/5xx.
+- No buscar códigos que empiezan con 2 (uso interno de cada tienda: granel/pesables); en OFF son otros productos.

@@ -51,7 +51,32 @@ export default function RootLayout({
         >
           Saltar al contenido
         </a>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          {children}
+          <footer className="mx-auto max-w-5xl px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-xs text-pretty text-muted-foreground">
+            Detodinow es un comparador independiente y no está afiliado a ningún supermercado. Las marcas
+            mencionadas pertenecen a sus respectivos titulares. Los precios son referenciales; confírmalos en
+            el local o en el sitio de cada cadena antes de comprar. Fotos de productos:{" "}
+            <a
+              href="https://world.openfoodfacts.org"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-foreground"
+            >
+              Open Food Facts
+            </a>
+            , licencia{" "}
+            <a
+              href="https://creativecommons.org/licenses/by-sa/3.0/deed.es"
+              target="_blank"
+              rel="noopener noreferrer license"
+              className="underline underline-offset-2 hover:text-foreground"
+            >
+              CC BY-SA 3.0
+            </a>
+            .
+          </footer>
+        </ThemeProvider>
         <RegistrarServiceWorker />
       </body>
     </html>

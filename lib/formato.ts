@@ -63,3 +63,34 @@ export function nombreSello(sello: string): string {
 export function esSelloAdvertencia(sello: string): boolean {
   return sello.startsWith("alto_en_");
 }
+
+const tiempoRelativo = new Intl.RelativeTimeFormat("es-CL", { numeric: "auto" });
+
+/** "hace 5 minutos", "ayer", "hace 3 días" */
+export function formatearHaceCuanto(fechaIso: string, ahora: Date = new Date()): string {
+  const segundos = Math.round((new Date(fechaIso).getTime() - ahora.getTime()) / 1000);
+  const unidades: [Intl.RelativeTimeFormatUnit, number][] = [
+    ["year", 31536000],
+    ["month", 2592000],
+    ["week", 604800],
+    ["day", 86400],
+    ["hour", 3600],
+    ["minute", 60],
+  ];
+  for (const [unidad, tamano] of unidades) {
+    if (Math.abs(segundos) >= tamano) return tiempoRelativo.format(Math.round(segundos / tamano), unidad);
+  }
+  return "recién";
+}
+
+/** Abre la ruta en Google Maps (app o web) hacia el local. */
+export function urlComoLlegar(lat: number, lng: number): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+}
+
+/** % de descuento respecto del precio normal, o null si no hay descuento real. */
+export function porcentajeDescuento(precio: number, precioNormal: number | null): number | null {
+  if (precioNormal == null || precioNormal <= precio) return null;
+  const pct = Math.round(((precioNormal - precio) / precioNormal) * 100);
+  return pct >= 1 ? pct : null;
+}

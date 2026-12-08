@@ -4,13 +4,12 @@ import { SearchIcon, SearchXIcon } from "lucide-react"
 
 import { BotonUbicacion } from "@/components/boton-ubicacion"
 import { TarjetaProducto } from "@/components/tarjeta-producto"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
 import { buscarProductosCercanos } from "@/lib/catalogo"
 import { formatearDistancia } from "@/lib/formato"
-import { leerFiltros, RADIOS_M, UBICACION_EJEMPLO, urlCon, type Filtros } from "@/lib/parametros"
+import { leerFiltros, RADIOS_M, UBICACION_EJEMPLO, urlCon, urlProducto, type Filtros } from "@/lib/parametros"
 import { cn } from "@/lib/utils"
 
 export default async function Inicio({
@@ -19,7 +18,7 @@ export default async function Inicio({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const filtros = leerFiltros(await searchParams)
-  const { productos, origen } = await buscarProductosCercanos(filtros)
+  const productos = await buscarProductosCercanos(filtros)
 
   return (
     <>
@@ -77,16 +76,6 @@ export default async function Inicio({
           <SelectorRadio filtros={filtros} />
         </section>
 
-        {origen === "demo" && (
-          <Alert>
-            <AlertTitle>Datos de demostración</AlertTitle>
-            <AlertDescription>
-              Los locales y precios que ves son ficticios. Se reemplazarán por datos reales al conectar
-              la base de datos.
-            </AlertDescription>
-          </Alert>
-        )}
-
         <section aria-labelledby="titulo-resultados" className="flex flex-col gap-3">
           <h2 id="titulo-resultados" className="sr-only">
             Resultados
@@ -112,7 +101,7 @@ export default async function Inicio({
               <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {productos.map((producto) => (
                   <li key={producto.producto_id}>
-                    <TarjetaProducto producto={producto} />
+                    <TarjetaProducto producto={producto} href={urlProducto(producto.slug, filtros)} />
                   </li>
                 ))}
               </ul>

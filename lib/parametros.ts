@@ -56,3 +56,10 @@ export function urlCon(filtros: Filtros, cambios: Partial<Record<"q" | "radio", 
   p.set("radio", cambios.radio ?? String(filtros.radioM))
   return `/?${p.toString()}`
 }
+
+/** Enlace a la ficha del producto, conservando la ubicación para calcular distancias. */
+export function urlProducto(slug: string, filtros: Pick<Filtros, "lat" | "lng" | "ubicacionReal">): string {
+  if (!filtros.ubicacionReal) return `/producto/${slug}`
+  const p = new URLSearchParams({ lat: filtros.lat.toFixed(5), lng: filtros.lng.toFixed(5) })
+  return `/producto/${slug}?${p.toString()}`
+}

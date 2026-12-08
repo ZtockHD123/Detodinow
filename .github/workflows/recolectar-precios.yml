@@ -1,0 +1,57 @@
+# Recolecta precios web una vez al día y luego busca fotos en Open Food Facts.
+# Secretos necesarios (GitHub → Settings → Secrets and variables → Actions):
+#   NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY, BOT_CONTACTO
+
+name: Recolectar precios
+
+on:
+  schedule:
+    # 09:15 UTC = 06:15 en Chile (horario de verano): de madrugada, cuando los sitios tienen menos tráfico
+    - cron: "15 9 * * *"
+  workflow_dispatch:
+    inputs:
+      cadena:
+        description: "Cadena (jumbo, santa-isabel o todas)"
+        default: "todas"
+        required: false
+      max_nuevos:
+        description: "Fichas nuevas a visitar por cadena"
+        default: "150"
+        required: false
+
+# Nunca dos recolecciones a la vez
+concurrency:
+  group: recolectar-precios
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  recolectar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      BOT_CONTACTO: ${{ secrets.BOT_CONTACTO }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Solo dependencias de producción: el recolector no necesita Next ni las herramientas de desarrollo
+      - run: npm ci --omit=dev --ignore-scripts
+
+      - name: Precios web
+        env:
+          CADENA: ${{ inputs.cadena || 'todas' }}
+          MAX_NUEVOS: ${{ inputs.max_nuevos || '150' }}
+        run: node scripts/recolector/index.mjs --cadena "$CADENA" --max-nuevos "$MAX_NUEVOS"
+
+      - name: Fotos desde Open Food Facts
+        if: always()
+        run: node scripts/imagenes-off.mjs --max 300
