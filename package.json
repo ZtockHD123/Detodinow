@@ -11,7 +11,8 @@
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
     "recolectar": "node --env-file-if-exists=.env.local scripts/recolector/index.mjs",
-    "imagenes": "node --env-file-if-exists=.env.local scripts/imagenes-off.mjs"
+    "imagenes": "node --env-file-if-exists=.env.local scripts/imagenes-off.mjs",
+    "fotos-referenciales": "node --env-file-if-exists=.env.local scripts/fotos-referenciales/asignar.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

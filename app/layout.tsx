@@ -74,7 +74,8 @@ export default function RootLayout({
             >
               CC BY-SA 3.0
             </a>
-            .
+            . Las fotos de productos a granel son referenciales, con licencia libre y su autor indicado en cada
+            ficha.
           </footer>
         </ThemeProvider>
         <RegistrarServiceWorker />

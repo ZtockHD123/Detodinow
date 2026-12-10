@@ -126,11 +126,35 @@ async function asegurarCadena(supabase, cadena) {
   return nueva.id
 }
 
+/** slug de categoría -> id (tabla categorias). */
+async function leerCategorias(supabase) {
+  if (!supabase) return new Map()
+  const { data, error } = await supabase.from("categorias").select("id, slug")
+  if (error) throw error
+  return new Map(data.map((c) => [c.slug, c.id]))
+}
+
+/** Asigna la categoría a los productos que todavía no tienen (no pisa una asignada antes). */
+async function completarCategoria(supabase, productoIds, categoriaId) {
+  if (!supabase || !categoriaId || productoIds.length === 0) return
+  for (let i = 0; i < productoIds.length; i += 200) {
+    const { error } = await supabase
+      .from("productos")
+      .update({ categoria_id: categoriaId })
+      .in("id", productoIds.slice(i, i + 200))
+      .is("categoria_id", null)
+    if (error) throw error
+  }
+}
+
 /** Busca el producto por código de barras o lo crea con los datos mínimos. */
-async function productoPorEan(supabase, datos) {
+async function productoPorEan(supabase, datos, categoriaId) {
   const { data, error } = await supabase.from("productos").select("id").eq("ean", datos.ean).maybeSingle()
   if (error) throw error
-  if (data) return data.id
+  if (data) {
+    await completarCategoria(supabase, [data.id], categoriaId)
+    return data.id
+  }
 
   const { contenido, unidad } = extraerContenido(datos.nombre)
   const { data: nuevo, error: errorInsert } = await supabase
@@ -141,6 +165,7 @@ async function productoPorEan(supabase, datos) {
       marca: datos.marca,
       contenido,
       unidad,
+      categoria_id: categoriaId ?? null,
       slug: crearSlug(datos.nombre, datos.ean),
     })
     .select("id")
@@ -196,14 +221,18 @@ async function recolectar(cadena, supabase) {
   console.log(`  robots.txt leído · pausa entre visitas: ${pausa / 1000} s`)
   const conocidos = await productosConocidos(supabase, cadenaId)
   console.log(`  productos ya conocidos en esta cadena: ${conocidos.size}`)
+  const categorias = await leerCategorias(supabase)
+  /** Categoría nuestra que corresponde a una URL de subcategoría de la cadena. */
+  const categoriaDe = (urlSubcategoria) =>
+    categorias.get(cadena.departamentos[new URL(urlSubcategoria).pathname.split("/")[1]]) ?? null
 
   const vistos = new Set() // fichas ya procesadas en esta ejecución
-  const nuevos = [] // fichas a visitar para obtener el código de barras
+  const nuevos = [] // { url, categoriaId }: fichas a visitar para obtener el código de barras
   let completa = true
 
   try {
     const portada = await visitar(`${cadena.sitio}/`)
-    let subcategorias = extraerSubcategorias(portada ?? "", cadena.sitio, cadena.departamentos).filter(permitido)
+    let subcategorias = extraerSubcategorias(portada ?? "", cadena.sitio, Object.keys(cadena.departamentos)).filter(permitido)
     if (MAX_CATEGORIAS && subcategorias.length > MAX_CATEGORIAS) {
       subcategorias = subcategorias.slice(0, MAX_CATEGORIAS)
       completa = false
@@ -213,6 +242,7 @@ async function recolectar(cadena, supabase) {
     // 1. Listados de categorías: actualizan precios de lo conocido y descubren lo nuevo
     for (const subcategoria of subcategorias) {
       const actualizaciones = []
+      const categoriaId = categoriaDe(subcategoria)
       for (let pagina = 1; pagina <= MAX_PAGINAS_POR_CATEGORIA; pagina++) {
         const url = pagina === 1 ? subcategoria : `${subcategoria}?page=${pagina}`
         if (!permitido(url)) break
@@ -238,7 +268,7 @@ async function recolectar(cadena, supabase) {
               capturado_en: new Date().toISOString(),
             })
           } else if (nuevos.length < MAX_NUEVOS && permitido(item.url)) {
-            nuevos.push(item.url)
+            nuevos.push({ url: item.url, categoriaId })
           }
         }
         // Última página, o el sitio repite productos ya vistos (evita recorrer en círculos)
@@ -247,6 +277,7 @@ async function recolectar(cadena, supabase) {
       if (supabase && actualizaciones.length > 0) {
         await guardarPrecios(supabase, actualizaciones)
         r.actualizados += actualizaciones.length
+        await completarCategoria(supabase, actualizaciones.map((a) => a.producto_id), categoriaId)
       }
       process.stdout.write(`  · ${subcategoria.replace(cadena.sitio, "")}: ${r.enListados} productos vistos\n`)
     }
@@ -254,13 +285,13 @@ async function recolectar(cadena, supabase) {
     // 2. Fichas nuevas: una visita por producto para obtener su código de barras
     if (nuevos.length > 0) console.log(`  visitando ${nuevos.length} fichas nuevas…`)
     let erroresSeguidos = 0
-    for (const url of nuevos) {
+    for (const { url, categoriaId } of nuevos) {
       try {
         const datos = extraerProducto((await visitar(url)) ?? "")
         if (!datos) {
           r.sinCodigo++
         } else if (supabase) {
-          const productoId = await productoPorEan(supabase, datos)
+          const productoId = await productoPorEan(supabase, datos, categoriaId)
           await guardarPrecios(supabase, [
             {
               cadena_id: cadenaId,

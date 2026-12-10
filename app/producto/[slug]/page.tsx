@@ -118,7 +118,13 @@ export default async function PaginaProducto({ params, searchParams }: Props) {
       {/* Encabezado del producto */}
       <section className="flex flex-col gap-6 sm:flex-row sm:items-start">
         <figure className="flex flex-col items-center gap-1 self-center sm:self-start">
-          <ImagenProducto url={producto.imagen_url} nombre={producto.nombre} tamano={160} prioridad />
+          <ImagenProducto
+            url={producto.imagen_url}
+            nombre={producto.nombre}
+            categoria={producto.categoria?.slug}
+            tamano={160}
+            prioridad
+          />
           {producto.imagen_fuente === "open_food_facts" && producto.imagen_fuente_url && (
             // Atribución que exige la licencia CC BY-SA 3.0 de las fotos de Open Food Facts
             <figcaption className="max-w-40 text-center text-xs text-muted-foreground">
@@ -140,6 +146,34 @@ export default async function PaginaProducto({ params, searchParams }: Props) {
               >
                 CC BY-SA 3.0
               </a>
+            </figcaption>
+          )}
+          {producto.imagen_fuente === "referencial" && producto.imagen_fuente_url && (
+            // Foto genérica (granel y pesables): no es el producto exacto; crédito y licencia obligatorios
+            <figcaption className="max-w-40 text-center text-xs text-pretty text-muted-foreground">
+              Foto referencial:{" "}
+              <a
+                href={producto.imagen_fuente_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2 hover:text-foreground"
+              >
+                {producto.imagen_credito}
+              </a>
+              {producto.imagen_licencia_url && (
+                <>
+                  {" "}
+                  ·{" "}
+                  <a
+                    href={producto.imagen_licencia_url}
+                    target="_blank"
+                    rel="noopener noreferrer license"
+                    className="underline underline-offset-2 hover:text-foreground"
+                  >
+                    licencia
+                  </a>
+                </>
+              )}
             </figcaption>
           )}
         </figure>

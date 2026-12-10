@@ -14,12 +14,8 @@ insert into public.locales (cadena_id, nombre, direccion, comuna, region, ubicac
   (2, 'Súper Ejemplo · Santiago Centro', 'Av. Ficticia 800', 'Santiago', 'Metropolitana', 'SRID=4326;POINT(-70.6483 -33.4378)'),
   (3, 'Almacén de Prueba', 'Calle Muestra 45', 'Providencia', 'Metropolitana', 'SRID=4326;POINT(-70.6170 -33.4300)');
 
-insert into public.categorias (nombre, slug) values
-  ('Lácteos', 'lacteos'),
-  ('Despensa', 'despensa'),
-  ('Panadería', 'panaderia'),
-  ('Frutas y verduras', 'frutas-y-verduras'),
-  ('Bebidas', 'bebidas');
+-- Las categorías las crea la migración 20261210003853 (ids 1 lacteos, 2 despensa, 3 panaderia,
+-- 4 frutas-y-verduras, 5 bebidas, ...).
 
 insert into public.productos (ean, nombre, marca, categoria_id, contenido, unidad, sellos, slug) values
   ('7800000000011', 'Leche entera', 'Marca Demo', 1, 1, 'l', '{}', 'leche-entera-marca-demo-1-l'),

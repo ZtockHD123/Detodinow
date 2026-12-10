@@ -1,22 +1,51 @@
 import Image from "next/image"
-import { ShoppingBasketIcon } from "lucide-react"
+import {
+  AppleIcon,
+  BeefIcon,
+  CookieIcon,
+  CroissantIcon,
+  CupSodaIcon,
+  HamIcon,
+  MilkIcon,
+  ShoppingBasketIcon,
+  SoupIcon,
+  WheatIcon,
+  type LucideIcon,
+} from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-/** Foto del producto, o un ícono si todavía no tenemos imagen. */
+/** Ícono que reemplaza la foto según la categoría del producto (slug de la tabla categorias). */
+const ICONOS_CATEGORIA: Record<string, LucideIcon> = {
+  lacteos: MilkIcon,
+  despensa: WheatIcon,
+  panaderia: CroissantIcon,
+  "frutas-y-verduras": AppleIcon,
+  bebidas: CupSodaIcon,
+  "carnes-y-pescados": BeefIcon,
+  "quesos-y-fiambres": HamIcon,
+  "snacks-y-dulces": CookieIcon,
+  "comidas-preparadas": SoupIcon,
+}
+
+/** Foto del producto, o el ícono de su categoría si todavía no tenemos imagen. */
 export function ImagenProducto({
   url,
   nombre,
+  categoria = null,
   tamano,
   prioridad = false,
   className,
 }: {
   url: string | null
   nombre: string
+  /** slug de la categoría, para elegir el ícono cuando no hay foto */
+  categoria?: string | null
   tamano: number
   prioridad?: boolean
   className?: string
 }) {
+  const Icono = (categoria && ICONOS_CATEGORIA[categoria]) || ShoppingBasketIcon
   return (
     <div
       className={cn(
@@ -36,7 +65,7 @@ export function ImagenProducto({
           className="size-full object-contain p-1"
         />
       ) : (
-        <ShoppingBasketIcon aria-hidden="true" style={{ width: tamano * 0.4, height: tamano * 0.4 }} />
+        <Icono aria-hidden="true" style={{ width: tamano * 0.4, height: tamano * 0.4 }} />
       )}
     </div>
   )

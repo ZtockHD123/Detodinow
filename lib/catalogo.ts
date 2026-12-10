@@ -20,6 +20,8 @@ export type ProductoCercano = {
   /** null si no hay locales físicos cercanos (solo precio web) */
   distancia_min_m: number | null
   cantidad_web: number
+  /** slug de la categoría, para el ícono cuando no hay foto */
+  categoria_slug: string | null
 }
 
 export type Busqueda = {
@@ -38,9 +40,14 @@ export type Producto = {
   contenido: number | null
   unidad: Unidad | null
   imagen_url: string | null
-  /** Origen de la foto cuando no es propia; su licencia exige mostrar la atribución. */
-  imagen_fuente: "open_food_facts" | null
+  /**
+   * Origen de la foto cuando no es propia; su licencia exige mostrar la atribución.
+   * "referencial": foto genérica con licencia libre (granel y pesables), con su crédito en imagen_credito.
+   */
+  imagen_fuente: "open_food_facts" | "referencial" | null
   imagen_fuente_url: string | null
+  imagen_credito: string | null
+  imagen_licencia_url: string | null
   sellos: string[]
   categoria: { nombre: string; slug: string } | null
 }
@@ -95,7 +102,7 @@ export const obtenerProducto = cache(async (slug: string): Promise<Producto | nu
   const { data, error } = await supabase
     .from("productos")
     .select(
-      "id, slug, ean, nombre, marca, contenido, unidad, imagen_url, imagen_fuente, imagen_fuente_url, sellos, categoria:categorias(nombre, slug)",
+      "id, slug, ean, nombre, marca, contenido, unidad, imagen_url, imagen_fuente, imagen_fuente_url, imagen_credito, imagen_licencia_url, sellos, categoria:categorias(nombre, slug)",
     )
     .eq("slug", slug)
     .maybeSingle()

@@ -24,7 +24,12 @@ export function TarjetaProducto({ producto, href }: { producto: ProductoCercano;
     <Card className="relative transition-shadow focus-within:ring-3 focus-within:ring-ring/50 hover:shadow-md">
       <CardHeader>
         <div className="flex items-start gap-3">
-          <ImagenProducto url={producto.imagen_url} nombre="" tamano={56} />
+          <ImagenProducto
+            url={producto.imagen_url}
+            nombre=""
+            categoria={producto.categoria_slug}
+            tamano={56}
+          />
           <div className="flex min-w-0 flex-col gap-1">
             <CardTitle className="line-clamp-2">
               <Link href={href} className="outline-none after:absolute after:inset-0 after:rounded-xl">

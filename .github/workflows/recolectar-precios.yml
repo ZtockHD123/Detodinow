@@ -57,6 +57,11 @@ jobs:
           MAX_NUEVOS: ${{ inputs.max_nuevos || '150' }}
         run: node scripts/recolector/index.mjs --cadena "$CADENA" --max-nuevos "$MAX_NUEVOS"
 
+      # Granel y pesables nuevos reciben su foto referencial (no consulta sitios externos)
+      - name: Fotos referenciales
+        if: always()
+        run: node scripts/fotos-referenciales/asignar.mjs
+
       - name: Fotos desde Open Food Facts
         # Una vez al día basta (máx. 15 consultas/min según OFF); también al lanzarlo a mano
         if: always() && (github.event_name == 'workflow_dispatch' || github.event.schedule == '15 9 * * *')
