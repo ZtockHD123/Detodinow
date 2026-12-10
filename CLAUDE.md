@@ -12,6 +12,7 @@ PWA (Next.js 16 App Router + Tailwind 4 + shadcn/ui con Base UI) para comparar p
 - `npx supabase db push --remote` — aplica migraciones nuevas al proyecto en la nube
 - `npm run recolectar -- --prueba --max-categorias 2 --max-nuevos 3` — prueba el recolector de precios web sin escribir en la base
 - `npm run imagenes -- --prueba --max 5` — prueba la búsqueda de fotos en Open Food Facts sin escribir en la base
+- `npm run fotos-referenciales -- --prueba` — muestra qué foto referencial recibiría cada producto de granel
 - `.github/workflows/recolectar-precios.yml` — precios 4 veces al día (00:15, 06:15, 12:15, 18:15 Chile) y fotos solo a las 06:15, o a mano desde GitHub → Actions; usa los secretos `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` y `BOT_CONTACTO`
 
 ## Reglas del proyecto
@@ -40,3 +41,5 @@ Postura legal acordada con el usuario: mantenerse dentro de la ley chilena y de 
 - Toda foto de OFF lleva atribución: `imagen_fuente` + `imagen_fuente_url` en `productos`, mostrada bajo la foto en la ficha, más el crédito del pie.
 - Máximo 15 consultas/min según OFF: el script hace una cada 5 s y se detiene ante 429/5xx.
 - No buscar códigos que empiezan con 2 (uso interno de cada tienda: granel/pesables); en OFF son otros productos.
+- Fotos referenciales (`scripts/fotos-referenciales/`, `npm run fotos-referenciales -- --prueba`): fotos genéricas de Wikimedia Commons (CC0, dominio público, CC BY o CC BY-SA) en `public/fotos-referenciales/`, solo para productos con código interno (empieza con 2). Nunca a productos de marca. Cada foto lleva autor, licencia y enlaces en `catalogo.mjs`; la ficha muestra "Foto referencial" con crédito y enlace a la licencia (`imagen_credito`, `imagen_licencia_url`).
+- Sin foto, `components/imagen-producto.tsx` muestra el ícono de la categoría. El recolector asigna la categoría según el departamento de la cadena (`departamentos` en `cadenas.mjs`).
