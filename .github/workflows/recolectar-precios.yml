@@ -1,4 +1,6 @@
-# Recolecta precios web una vez al día y luego busca fotos en Open Food Facts.
+# Recolecta precios web 4 veces al día; las fotos de Open Food Facts se buscan solo en la corrida de la mañana.
+# Entre corridas, la ficha de producto relee al abrirla los precios con más de 1 hora (lib/precios-en-vivo.ts),
+# compartiendo con este recolector el turno de 1 visita cada 5 s por cadena (tabla control_recoleccion).
 # Secretos necesarios (GitHub → Settings → Secrets and variables → Actions):
 #   NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY, BOT_CONTACTO
 
@@ -6,8 +8,11 @@ name: Recolectar precios
 
 on:
   schedule:
-    # 09:15 UTC = 06:15 en Chile (horario de verano): de madrugada, cuando los sitios tienen menos tráfico
+    # Horas en Chile con horario de verano (UTC-3); en invierno es una hora menos.
+    # 09:15 UTC = 06:15: corrida de la mañana, también busca fotos
     - cron: "15 9 * * *"
+    # 15:15, 21:15 y 03:15 UTC = 12:15, 18:15 y 00:15: solo precios
+    - cron: "15 3,15,21 * * *"
   workflow_dispatch:
     inputs:
       cadena:
@@ -53,5 +58,6 @@ jobs:
         run: node scripts/recolector/index.mjs --cadena "$CADENA" --max-nuevos "$MAX_NUEVOS"
 
       - name: Fotos desde Open Food Facts
-        if: always()
+        # Una vez al día basta (máx. 15 consultas/min según OFF); también al lanzarlo a mano
+        if: always() && (github.event_name == 'workflow_dispatch' || github.event.schedule == '15 9 * * *')
         run: node scripts/imagenes-off.mjs --max 300

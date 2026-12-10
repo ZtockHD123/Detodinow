@@ -14,9 +14,11 @@
 //
 // Reglas de buen comportamiento (no relajar sin revisar el aspecto legal):
 //   - Lee y respeta robots.txt en cada ejecución.
-//   - Mínimo 5 segundos entre visitas (o más si robots.txt pide un Crawl-delay mayor).
+//   - Mínimo 5 segundos entre visitas (o más si robots.txt pide un Crawl-delay mayor), contando también
+//     las visitas que hace la página al abrir una ficha: todos piden turno en control_recoleccion.
 //   - Se identifica con un User-Agent honesto y un contacto.
-//   - Si el sitio responde 401/403/429/503 se detiene para esa cadena y NO reintenta.
+//   - Si el sitio responde 401/403/429/503 se detiene para esa cadena y NO reintenta; además la marca
+//     como detenida 24 h para que ningún otro proceso la visite.
 //   - Solo guarda datos de hecho (precio, código de barras, nombre, marca); nunca fotos ni textos.
 
 import { parseArgs } from "node:util"
@@ -24,6 +26,18 @@ import robotsParser from "robots-parser"
 import { createClient } from "@supabase/supabase-js"
 
 import { CADENAS } from "./cadenas.mjs"
+import {
+  asegurarControl,
+  CODIGOS_DE_ALTO,
+  detenerCadena,
+  estaDetenida,
+  guardarRobots,
+  leerControl,
+  PAUSA_MINIMA_MS,
+  pedirTurno,
+  SitioPidioParar,
+  userAgent,
+} from "./control.mjs"
 import {
   crearSlug,
   extraerContenido,
@@ -46,14 +60,12 @@ const MAX_NUEVOS = entero(opciones["max-nuevos"], 0, 5000, 150)
 const MAX_CATEGORIAS = opciones["max-categorias"] ? entero(opciones["max-categorias"], 1, 1000, 1000) : null
 const MAX_PAGINAS_POR_CATEGORIA = 30
 const PRODUCTOS_POR_PAGINA = 40
-const PAUSA_MINIMA_MS = 5000
-const CODIGOS_DE_ALTO = new Set([401, 403, 429, 503])
 
 const contacto = process.env.BOT_CONTACTO?.trim()
 if (!opciones.prueba && !contacto) {
   salir("Falta BOT_CONTACTO en .env.local (un correo o URL donde los sitios puedan escribirnos).")
 }
-const USER_AGENT = `DetodinowBot/0.2 (comparador de precios; ${contacto || "modo prueba"})`
+const USER_AGENT = userAgent(contacto || "modo prueba")
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -62,14 +74,16 @@ function salir(mensaje) {
   process.exit(1)
 }
 
-class SitioPidioParar extends Error {}
-
-/** Descarga respetando la pausa: TODA visita al sitio pasa por aquí. */
-function crearVisitante(pausaMs) {
+/**
+ * Descarga respetando la pausa: TODA visita al sitio pasa por aquí.
+ * Con base de datos, además pide turno en control_recoleccion (compartido con la página web).
+ */
+function crearVisitante(pausaMs, turno) {
   let ultima = 0
   return async function visitar(url) {
     const espera = ultima + pausaMs - Date.now()
     if (espera > 0) await esperar(espera)
+    if (turno && (await turno()) === "detenida") throw new SitioPidioParar("fue detenida por otro proceso")
     ultima = Date.now()
 
     const respuesta = await fetch(url, {
@@ -149,22 +163,37 @@ async function recolectar(cadena, supabase) {
   const r = { paginas: 0, enListados: 0, actualizados: 0, nuevos: 0, sinCodigo: 0, errores: 0, detenida: null }
   console.log(`\n▶ ${cadena.nombre}`)
 
+  const cadenaId = supabase ? await asegurarCadena(supabase, cadena) : null
+  const turno = supabase ? () => pedirTurno(supabase, cadenaId) : null
+  if (supabase) {
+    await asegurarControl(supabase, cadenaId)
+    const control = await leerControl(supabase, cadenaId)
+    if (estaDetenida(control)) {
+      console.warn(
+        `  ⏹ Detenida hasta ${control.detenida_hasta} (${control.motivo_detencion ?? "sin motivo"}). No se visita.`,
+      )
+      return
+    }
+  }
+
   // robots.txt se lee antes que cualquier otra cosa
+  if (turno && (await turno()) === "detenida") return
   const respuestaRobots = await fetch(`${cadena.sitio}/robots.txt`, {
     headers: { "User-Agent": USER_AGENT },
     signal: AbortSignal.timeout(30_000),
   })
   if (CODIGOS_DE_ALTO.has(respuestaRobots.status)) {
     console.warn(`  ⏹ robots.txt respondió ${respuestaRobots.status}. No se visita esta cadena.`)
+    if (supabase) await detenerCadena(supabase, cadenaId, `robots.txt respondió ${respuestaRobots.status}`)
     return
   }
-  const robots = robotsParser(`${cadena.sitio}/robots.txt`, respuestaRobots.ok ? await respuestaRobots.text() : "")
+  const textoRobots = respuestaRobots.ok ? await respuestaRobots.text() : ""
+  const robots = robotsParser(`${cadena.sitio}/robots.txt`, textoRobots)
   const permitido = (url) => robots.isAllowed(url, USER_AGENT) !== false
   const pausa = Math.max(PAUSA_MINIMA_MS, (robots.getCrawlDelay(USER_AGENT) ?? 0) * 1000)
-  const visitar = crearVisitante(pausa)
+  if (supabase) await guardarRobots(supabase, cadenaId, textoRobots, pausa)
+  const visitar = crearVisitante(pausa, turno)
   console.log(`  robots.txt leído · pausa entre visitas: ${pausa / 1000} s`)
-
-  const cadenaId = supabase ? await asegurarCadena(supabase, cadena) : null
   const conocidos = await productosConocidos(supabase, cadenaId)
   console.log(`  productos ya conocidos en esta cadena: ${conocidos.size}`)
 
@@ -259,6 +288,9 @@ async function recolectar(cadena, supabase) {
   } catch (error) {
     completa = false
     r.detenida = error.message
+    if (supabase && error instanceof SitioPidioParar && !error.message.startsWith("fue detenida")) {
+      await detenerCadena(supabase, cadenaId, error.message).catch((e) => console.warn(`  ! ${e.message}`))
+    }
     console.warn(
       error instanceof SitioPidioParar
         ? `  ⏹ El sitio ${error.message}. Se detiene esta cadena sin reintentar.`

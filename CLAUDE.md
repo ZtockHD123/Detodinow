@@ -12,7 +12,7 @@ PWA (Next.js 16 App Router + Tailwind 4 + shadcn/ui con Base UI) para comparar p
 - `npx supabase db push --remote` — aplica migraciones nuevas al proyecto en la nube
 - `npm run recolectar -- --prueba --max-categorias 2 --max-nuevos 3` — prueba el recolector de precios web sin escribir en la base
 - `npm run imagenes -- --prueba --max 5` — prueba la búsqueda de fotos en Open Food Facts sin escribir en la base
-- `.github/workflows/recolectar-precios.yml` — ejecuta ambos a diario (06:15 Chile) o a mano desde GitHub → Actions; usa los secretos `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` y `BOT_CONTACTO`
+- `.github/workflows/recolectar-precios.yml` — precios 4 veces al día (00:15, 06:15, 12:15, 18:15 Chile) y fotos solo a las 06:15, o a mano desde GitHub → Actions; usa los secretos `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` y `BOT_CONTACTO`
 
 ## Reglas del proyecto
 
@@ -31,6 +31,7 @@ Postura legal acordada con el usuario: mantenerse dentro de la ley chilena y de 
 - NUNCA saltarse bloqueos (403/429, anti-bots, captchas, cambiar User-Agent para parecer navegador): Ley 21.459 de delitos informáticos.
 - Solo datos de hecho (precio, EAN, nombre, marca, disponibilidad). No copiar fotos, descripciones ni opiniones de las cadenas.
 - Pausa mínima de 5 s, una cadena a la vez, User-Agent honesto con contacto (`BOT_CONTACTO`).
+- Precios casi en tiempo real: al abrir una ficha, los precios web con más de 1 h se releen (`lib/precios-en-vivo.ts`, Server Action en `app/producto/[slug]/acciones.ts`). Toda visita a una cadena, del recolector o de la web, pide turno en `control_recoleccion` (`scripts/recolector/control.mjs`): máximo 1 visita cada 5 s por cadena entre todos los procesos, robots.txt guardado por el recolector y detención de 24 h para todos ante 401/403/429/503. Requiere `SUPABASE_SECRET_KEY` y `BOT_CONTACTO` también en el hosting.
 - Los precios web se muestran como "referenciales", con fecha y enlace a la ficha de origen.
 
 ## Fotos de productos (`scripts/imagenes-off.mjs`)

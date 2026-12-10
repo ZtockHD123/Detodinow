@@ -3,6 +3,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeftIcon, ExternalLinkIcon, GlobeIcon, MapPinIcon, StoreIcon } from "lucide-react"
 
+import { ActualizarPreciosWeb } from "@/components/actualizar-precios-web"
 import { GraficoHistorial } from "@/components/grafico-historial"
 import { ImagenProducto } from "@/components/imagen-producto"
 import { MapaLocales, type PuntoMapa } from "@/components/mapa-locales"
@@ -31,6 +32,7 @@ import {
   urlComoLlegar,
 } from "@/lib/formato"
 import { leerFiltros, UBICACION_EJEMPLO } from "@/lib/parametros"
+import { actualizacionEnVivoActiva, precioDesactualizado } from "@/lib/precios-en-vivo"
 import { cn } from "@/lib/utils"
 
 type Props = {
@@ -72,6 +74,8 @@ export default async function PaginaProducto({ params, searchParams }: Props) {
   const todosLosPrecios = [...ofertas.map((o) => o.precio), ...webDisponibles.map((w) => w.precio)]
   const precioMasBajoLocal = ofertas[0]?.precio // la función ya las devuelve de menor a mayor precio
   const contenido = formatearContenido(producto.contenido, producto.unidad)
+  const enVivo = actualizacionEnVivoActiva()
+  const hayPreciosWebViejos = preciosWeb.some((w) => precioDesactualizado(w.capturado_en))
 
   const puntos: PuntoMapa[] = ofertas.map((o) => ({
     id: o.oferta_id,
@@ -226,7 +230,14 @@ export default async function PaginaProducto({ params, searchParams }: Props) {
         )}
       </section>
 
-      {preciosWeb.length > 0 && <PreciosWeb precios={preciosWeb} producto={producto} />}
+      {preciosWeb.length > 0 && (
+        <PreciosWeb
+          precios={preciosWeb}
+          producto={producto}
+          enVivo={enVivo}
+          hayPreciosViejos={hayPreciosWebViejos}
+        />
+      )}
 
       {ofertas.length > 0 && (
         <section aria-labelledby="titulo-mapa" className="flex flex-col gap-3">
@@ -307,7 +318,17 @@ function Resumen({ producto, mejor, precios }: { producto: Producto; mejor: Mejo
   )
 }
 
-function PreciosWeb({ precios, producto }: { precios: PrecioWeb[]; producto: Producto }) {
+function PreciosWeb({
+  precios,
+  producto,
+  enVivo,
+  hayPreciosViejos,
+}: {
+  precios: PrecioWeb[]
+  producto: Producto
+  enVivo: boolean
+  hayPreciosViejos: boolean
+}) {
   return (
     <section aria-labelledby="titulo-web" className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
@@ -318,6 +339,7 @@ function PreciosWeb({ precios, producto }: { precios: PrecioWeb[]; producto: Pro
           Precio publicado en el sitio web de cada cadena. Es referencial: puede variar según la comuna de
           despacho y ser distinto al precio en sala.
         </p>
+        {enVivo && <ActualizarPreciosWeb productoId={producto.id} hayPreciosViejos={hayPreciosViejos} />}
       </div>
       <ul className="flex flex-col divide-y rounded-xl border">
         {precios.map((web) => {
