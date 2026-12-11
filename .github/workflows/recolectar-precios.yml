@@ -1,4 +1,5 @@
-# Recolecta precios web 4 veces al día; las fotos de Open Food Facts se buscan solo en la corrida de la mañana.
+# Recolecta precios web 4 veces al día; las fotos de Open Food Facts se buscan (y se les quita el fondo)
+# solo en la corrida de la mañana.
 # Entre corridas, la ficha de producto relee al abrirla los precios con más de 1 hora (lib/precios-en-vivo.ts),
 # compartiendo con este recolector el turno de 1 visita cada 5 s por cadena (tabla control_recoleccion).
 # Secretos necesarios (GitHub → Settings → Secrets and variables → Actions):
@@ -66,3 +67,35 @@ jobs:
         # Una vez al día basta (máx. 15 consultas/min según OFF); también al lanzarlo a mano
         if: always() && (github.event_name == 'workflow_dispatch' || github.event.schedule == '15 9 * * *')
         run: node scripts/imagenes-off.mjs --max 300
+
+  # Quita el fondo a las fotos de OFF nuevas (scripts/fotos-off/recortar.mjs). Corre en la máquina de
+  # GitHub con un modelo abierto (BiRefNet lite, MIT): las fotos no se envían a ningún servicio.
+  recortar-fotos:
+    needs: recolectar
+    if: always() && (github.event_name == 'workflow_dispatch' || github.event.schedule == '15 9 * * *')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      BOT_CONTACTO: ${{ secrets.BOT_CONTACTO }}
+      MODELOS_DIR: ${{ github.workspace }}/.cache/modelos
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Incluye las dependencias de desarrollo (@huggingface/transformers y sharp)
+      - run: npm ci --ignore-scripts
+
+      # El modelo (~220 MB) se descarga de Hugging Face una sola vez y queda en caché
+      - uses: actions/cache@v4
+        with:
+          path: .cache/modelos
+          key: modelo-birefnet-lite-de15b22
+
+      - name: Recortar fotos de Open Food Facts
+        run: node scripts/fotos-off/recortar.mjs --max 60

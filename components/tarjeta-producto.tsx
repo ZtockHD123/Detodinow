@@ -28,7 +28,7 @@ export function TarjetaProducto({ producto, href }: { producto: ProductoCercano;
             url={producto.imagen_url}
             nombre=""
             categoria={producto.categoria_slug}
-            tamano={56}
+            tamano={72}
           />
           <div className="flex min-w-0 flex-col gap-1">
             <CardTitle className="line-clamp-2">

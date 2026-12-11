@@ -28,7 +28,11 @@ const ICONOS_CATEGORIA: Record<string, LucideIcon> = {
   "comidas-preparadas": SoupIcon,
 }
 
-/** Foto del producto, o el ícono de su categoría si todavía no tenemos imagen. */
+/**
+ * Foto del producto, o el ícono de su categoría si todavía no tenemos imagen.
+ * Las fotos de envases van completas sobre fondo blanco (también en modo oscuro), como en una
+ * vitrina; las referenciales (fotos de fruta, pan, etc. con su entorno) llenan el cuadro.
+ */
 export function ImagenProducto({
   url,
   nombre,
@@ -46,10 +50,12 @@ export function ImagenProducto({
   className?: string
 }) {
   const Icono = (categoria && ICONOS_CATEGORIA[categoria]) || ShoppingBasketIcon
+  const esReferencial = url?.startsWith("/fotos-referenciales/") ?? false
   return (
     <div
       className={cn(
-        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground",
+        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg",
+        url ? "bg-white ring-1 ring-foreground/10" : "bg-muted text-muted-foreground",
         className,
       )}
       style={{ width: tamano, height: tamano }}
@@ -62,7 +68,7 @@ export function ImagenProducto({
           height={tamano}
           loading={prioridad ? "eager" : "lazy"}
           fetchPriority={prioridad ? "high" : "auto"}
-          className="size-full object-contain p-1"
+          className={cn("size-full", esReferencial ? "object-cover" : "object-contain p-[4%]")}
         />
       ) : (
         <Icono aria-hidden="true" style={{ width: tamano * 0.4, height: tamano * 0.4 }} />

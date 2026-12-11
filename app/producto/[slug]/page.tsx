@@ -122,12 +122,12 @@ export default async function PaginaProducto({ params, searchParams }: Props) {
             url={producto.imagen_url}
             nombre={producto.nombre}
             categoria={producto.categoria?.slug}
-            tamano={160}
+            tamano={208}
             prioridad
           />
           {producto.imagen_fuente === "open_food_facts" && producto.imagen_fuente_url && (
             // Atribución que exige la licencia CC BY-SA 3.0 de las fotos de Open Food Facts
-            <figcaption className="max-w-40 text-center text-xs text-muted-foreground">
+            <figcaption className="max-w-52 text-center text-xs text-pretty text-muted-foreground">
               Foto:{" "}
               <a
                 href={producto.imagen_fuente_url}
@@ -146,11 +146,13 @@ export default async function PaginaProducto({ params, searchParams }: Props) {
               >
                 CC BY-SA 3.0
               </a>
+              {/* La licencia pide indicar los cambios hechos a la foto */}
+              {producto.imagen_recorte === "recortada" && " · fondo eliminado por Detodinow"}
             </figcaption>
           )}
           {producto.imagen_fuente === "referencial" && producto.imagen_fuente_url && (
             // Foto genérica (granel y pesables): no es el producto exacto; crédito y licencia obligatorios
-            <figcaption className="max-w-40 text-center text-xs text-pretty text-muted-foreground">
+            <figcaption className="max-w-52 text-center text-xs text-pretty text-muted-foreground">
               Foto referencial:{" "}
               <a
                 href={producto.imagen_fuente_url}

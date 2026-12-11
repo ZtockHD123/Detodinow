@@ -48,6 +48,8 @@ export type Producto = {
   imagen_fuente_url: string | null
   imagen_credito: string | null
   imagen_licencia_url: string | null
+  /** "recortada": foto de OFF con el fondo eliminado por nosotros (obra derivada, se indica en la ficha) */
+  imagen_recorte: "recortada" | "descartada" | null
   sellos: string[]
   categoria: { nombre: string; slug: string } | null
 }
@@ -102,7 +104,7 @@ export const obtenerProducto = cache(async (slug: string): Promise<Producto | nu
   const { data, error } = await supabase
     .from("productos")
     .select(
-      "id, slug, ean, nombre, marca, contenido, unidad, imagen_url, imagen_fuente, imagen_fuente_url, imagen_credito, imagen_licencia_url, sellos, categoria:categorias(nombre, slug)",
+      "id, slug, ean, nombre, marca, contenido, unidad, imagen_url, imagen_fuente, imagen_fuente_url, imagen_credito, imagen_licencia_url, imagen_recorte, sellos, categoria:categorias(nombre, slug)",
     )
     .eq("slug", slug)
     .maybeSingle()
@@ -114,6 +116,7 @@ export const obtenerProducto = cache(async (slug: string): Promise<Producto | nu
     contenido: aNumero(data.contenido),
     unidad: data.unidad as Unidad | null,
     imagen_fuente: data.imagen_fuente as Producto["imagen_fuente"],
+    imagen_recorte: data.imagen_recorte as Producto["imagen_recorte"],
     categoria: Array.isArray(data.categoria) ? (data.categoria[0] ?? null) : data.categoria,
   }
 })
